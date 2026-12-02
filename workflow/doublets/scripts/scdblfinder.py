@@ -42,8 +42,11 @@ def to_json_value(value):
 def harmonize_parameters(parameters, adata):
     normalized = dict(parameters)
     seed = normalized.pop('seed', 0)
-    if 'nthreads' in normalized:
-        normalized['xgb.nthreads'] = normalized.pop('nthreads')
+    if 'xgboost_threads' in normalized:
+        if normalized.get('BPPARAM') is not None:
+            raise ValueError('Set only one of "xgboost_threads" and "BPPARAM".')
+        # scDblFinder 1.26 takes the XGBoost thread count from the BPPARAM worker count
+        normalized['BPPARAM'] = {'type': 'MulticoreParam', 'workers': int(normalized.pop('xgboost_threads'))}
     if 'n' in normalized:
         if normalized.get('artificialDoublets') is not None:
             raise ValueError('Set only one of "n" and "artificialDoublets".')

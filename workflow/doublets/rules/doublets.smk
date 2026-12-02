@@ -52,7 +52,7 @@ def get_scdblfinder_params(wildcards):
 
 def get_scdblfinder_threads(wildcards):
     parameters = get_scdblfinder_params(wildcards)
-    return max(1, int(parameters.get('nthreads', 1)))
+    return max(1, int(parameters.get('xgboost_threads', 1)))
 
 
 rule scrublet:

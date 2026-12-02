@@ -41,7 +41,7 @@ DATASETS:
         nfeatures: 1352
         dims: 20
         score: xgb
-        nthreads: 4
+        xgboost_threads: 4
         resamp: 0.25
         halfSize: 0.25
         adjustSize: 0.25
@@ -120,7 +120,8 @@ All parameters of [`scDblFinder()`](https://rdrr.io/bioc/scDblFinder/man/scDblFi
 | `multiSampleMode` | `split` | `split`, `singleModel`, `singleModelSplitThres`, or `asOne`. |
 | `threshold` | `true` | Automatic thresholding, `false` to disable calls, or a numeric threshold. |
 | `verbose` | `true` | Print scDblFinder progress and thresholding information. |
-| `nthreads` | `1` | Number of XGBoost threads; mapped to scDblFinder's `xgb.nthreads`. |
+| `xgboost_threads` | `1` | Number of XGBoost threads; mapped to `BPPARAM: {type: MulticoreParam, workers: xgboost_threads}`, whose worker count scDblFinder uses for XGBoost. Do not set together with `BPPARAM`. |
+| `BPPARAM` | `null` | BiocParallel parameter mapping, for example `{type: MulticoreParam, workers: 4}`. |
 | `n` | `null` | Alias for `artificialDoublets`; do not set both. |
 | `resamp` | `0.25` | Poisson resampling of artificial doublets. |
 | `halfSize` | `0.25` | Library-size halving of artificial doublets. |
@@ -132,4 +133,4 @@ All parameters of [`scDblFinder()`](https://rdrr.io/bioc/scDblFinder/man/scDblFi
 | `seed` | `0` | Workflow extension that sets the R random seed. |
 
 Vector-valued parameters accept YAML lists. Parameters that refer to AnnData columns accept the column name as a string. Because the module already runs each batch independently, `samples` is normally unnecessary unless a batch contains multiple independent captures.
-`nthreads` controls XGBoost threads and the rule's thread allocation. scDblFinder's internal `BPPARAM` is left at its R default (`SerialParam`).
+`xgboost_threads` controls XGBoost threads (through the `BPPARAM` worker count) and the rule's thread allocation. Without `xgboost_threads` or `BPPARAM`, scDblFinder uses its R default (`SerialParam`, one thread).

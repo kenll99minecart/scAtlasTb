@@ -84,6 +84,9 @@ sce <- SingleCellExperiment(
 if (!is.null(parameters$BNPARAM)) {
   parameters$BNPARAM <- build_parameter_object(parameters$BNPARAM, 'BiocNeighbors')
 }
+if (!is.null(parameters$BPPARAM)) {
+  parameters$BPPARAM <- build_parameter_object(parameters$BPPARAM, 'BiocParallel')
+}
 if (!is.null(parameters$processing)) {
   parameters$processing <- load_processing_function(parameters$processing)
 }

@@ -91,6 +91,7 @@ def main():
     python_parameters = dict(r_parameters)
     python_parameters['n'] = python_parameters.pop('artificialDoublets')
     python_parameters['knownDoublets'] = 'known_doublet'
+    python_parameters['xgboost_threads'] = 2
 
     with TemporaryDirectory(prefix='scdblfinder_smoke_') as temporary_dir:
         temporary_path = Path(temporary_dir)

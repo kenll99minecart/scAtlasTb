@@ -28,7 +28,9 @@ DATASETS:
         nfeatures: 1352
         dims: 20
         score: xgb
-        nthreads: 2
+        BPPARAM:
+          type: MulticoreParam
+          workers: 2
         resamp: 0.25
         halfSize: 0.25
         adjustSize: 0.25
