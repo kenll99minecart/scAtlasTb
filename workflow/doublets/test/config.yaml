@@ -23,6 +23,20 @@ DATASETS:
       methods:
         - scrublet
         - doubletdetection
+        - scdblfinder
+      scdblfinder:
+        nfeatures: 1352
+        dims: 20
+        score: xgb
+        nthreads: 2
+        resamp: 0.25
+        halfSize: 0.25
+        adjustSize: 0.25
+        selMode: proportional
+        n.meta.cells: 2
+        meta.triplets: true
+        trim.q: [0.05, 0.95]
+        seed: 0
 
 
 defaults:

@@ -7,10 +7,12 @@ flowchart TD
   skip["Batches with fewer than 100 cells:<br/>score 0, not called"]
   scr["Scrublet<br/>simulated doublets + kNN score"]
   dd["DoubletDetection<br/>boosted classifier"]
+  scd["scDblFinder<br/>R/Bioconductor"]
   out(["Doublet scores + predictions per cell"])
   in --> batch
   batch -->|default| scr --> out
   batch -.->|optional| dd -.-> out
+  batch -.->|optional| scd -.-> out
   batch --> skip --> out
 ```
 
@@ -32,7 +34,7 @@ flowchart TD
   - the count matrix selected by `counts` (default `X`, e.g. `layers/counts` or `raw/X`); it should contain raw counts,
   - `obs`, in particular the batch column given by `batch` (internally `batch_key`).
 - Further config keys (see Configuration above): `chunk_size` (default `100_000`), `methods` (default `['scrublet']`),
-  `use_gpu` (default `false`).
+  `use_gpu` (default `false`), and the optional `scdblfinder` parameter mapping.
 
 ### Processing steps
 
@@ -82,12 +84,21 @@ flowchart TD
      clustering_kwargs=dict(flavor='igraph', n_iterations=2), n_jobs=threads)`, then
      `clf.fit(X).predict(p_thresh=1e-16, voter_thresh=0.5)` gives `doubletdetection_prediction` and
      `clf.doublet_score()` gives `doubletdetection_score`.
-4. **`doublets_collect`** (script `scripts/collect.py`, environment `scanpy`, local rule): collects the TSVs of all batch
+4. **`doublets_scdblfinder`** (script `scripts/scdblfinder.py` and `scripts/scdblfinder.R`, environment `scdblfinder`), one job per
+   batch group. It runs only if `scdblfinder` is listed in `methods`.
+   - Loops over batches like the other callers, reads the count matrix and the `obs` columns referenced by `clusters`, `samples`, or `knownDoublets`.
+   - Exports each batch as a Matrix Market matrix with barcode, gene, and metadata sidecars, then invokes R.
+   - Runs `scDblFinder()` independently for each batch. Batches with fewer than 100 cells receive score `0` and prediction `0`.
+   - Maps `scDblFinder.score` to `scdblfinder_score` and `scDblFinder.class == "doublet"` to `scdblfinder_prediction`.
+   - All direct `scDblFinder()` arguments and all `getArtificialDoublets()` arguments forwarded through `...` are configurable under
+     `doublets.scdblfinder`. All method parameters are optional and use R defaults when omitted. Python harmonizes configured values,
+     while the R wrapper only constructs R-specific objects, invokes `scDblFinder()`, and writes scores.
+5. **`doublets_collect`** (script `scripts/collect.py`, environment `scanpy`, local rule): collects the TSVs of all batch
    groups for each method listed in `methods`.
    - `.zarr` input: reads `obs` only. `.h5ad` input: reads all slots, with `X` taken from the `counts` slot.
-   - Concatenates the per-group TSVs and left-joins them onto `obs` by cell barcode. `scrublet_prediction` is cast to
-     string (`'True'`/`'False'`, or `'0'` for skipped batches). Cells that are not in any group, such as cells with a
-     missing batch value, get `NaN`.
+   - Concatenates the per-group TSVs and left-joins them onto `obs` by cell barcode. `scrublet_prediction` and
+     `scdblfinder_prediction` are cast to string (`'True'`/`'False'`, or `'0'` for skipped batches). Cells that are not in any group,
+     such as those with a missing batch value, get `NaN`.
    - If the input has 0 cells, the result columns are added as empty (`NA`) columns.
    - Written with `write_zarr_linked(..., files_to_keep=['obs'], slot_map={'X': counts})`: in the output, `X` is linked
      to the input's `counts` slot.
@@ -96,15 +107,17 @@ flowchart TD
 
 - `<output_dir>/doublets/scatter/dataset~{dataset}/file_id~{file_id}/_batches/{group}.txt`: batch groups
   (`group_<i>` or `no_batch`).
-- `<output_dir>/doublets/scatter/dataset~{dataset}/file_id~{file_id}/{scrublet,doubletdetection}/{group}.tsv`:
+- `<output_dir>/doublets/scatter/dataset~{dataset}/file_id~{file_id}/{scrublet,doubletdetection,scdblfinder}/{group}.tsv`:
   per-cell scores and predictions for each batch group.
 - `<output_dir>/doublets/dataset~{dataset}/file_id~{file_id}.zarr`: AnnData with
-  `obs[['scrublet_score', 'scrublet_prediction']]` and/or `obs[['doubletdetection_score', 'doubletdetection_prediction']]`.
+  `obs[['scrublet_score', 'scrublet_prediction']]`, `obs[['doubletdetection_score', 'doubletdetection_prediction']]`,
+  and/or `obs[['scdblfinder_score', 'scdblfinder_prediction']]`.
   `X` points to the counts slot of the input, and all other slots are linked to the input.
 
 ### Environments
 
 - `scanpy`: `split_batches`, `collect`
 - `qc`: `scrublet` (CPU) and `doubletdetection`
+- `scdblfinder`: `scdblfinder`
 - `rapids_singlecell`: `scrublet` on GPU. It is only used when both the global `use_gpu: true` and the task-level
   `use_gpu: true` are set.

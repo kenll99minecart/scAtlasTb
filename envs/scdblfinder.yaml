@@ -1,0 +1,21 @@
+name: scdblfinder
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - anndata=0.11
+  - pandas<3
+  - scipy
+  - dask
+  - sparse
+  - zarr<3
+  - h5py
+  - tqdm
+  - r-base>=4.5
+  - bioconductor-scdblfinder>=1.26.9
+  - bioconductor-singlecellexperiment
+  - bioconductor-biocparallel
+  - bioconductor-biocneighbors
+  - r-xgboost>=3.1
+  - r-jsonlite
